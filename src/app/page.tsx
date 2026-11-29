@@ -6,7 +6,7 @@ import OfferBuilderPanel from '@/components/OfferBuilderPanel'
 import CardTemplate from '@/components/CardTemplate'
 import SitePlanEditor from '@/components/SitePlanEditor'
 import PricingConditions from '@/components/PricingConditions'
-import PrepaymentCalculator from '@/components/PrepaymentCalculator'
+import ProjectPresentations from '@/components/ProjectPresentations'
 import AvailabilityView, { type AvailabilityApt, type AvailabilityProject } from '@/components/AvailabilityView'
 import { findAptPlan } from '@/lib/aptPlan'
 import { calculatePrices, parseArea, calcForward } from '@/lib/calculator'
@@ -18,7 +18,7 @@ import { useEmbedded } from '@/lib/embedded'
 import type { AppState, CalcVariant, CalcResult, ApartmentType } from '@/types'
 import { imperialTemplate } from '@/projectTemplates/imperial'
 
-type AppMode = 'offer' | 'calculator' | 'conditions' | 'prepayment' | 'availability'
+type AppMode = 'offer' | 'calculator' | 'conditions' | 'presentations' | 'availability'
 
 // ── Pricing reference panel (cheat-sheet visible next to card on desktop) ──────
 const REF_DATA: Record<string, { title: string; tag?: string; rows: { label: string; r: string; f: string; t: string; svo?: boolean }[] }[]> = {
@@ -171,15 +171,14 @@ function TabBar({ mode, onModeChange }: { mode: AppMode; onModeChange: (m: AppMo
         УСЛОВИЯ
       </button>
       <button
-        onClick={() => onModeChange('prepayment')}
-        className={`flex-1 min-w-0 lg:flex-none px-0.5 lg:px-4 py-1.5 text-[10px] sm:text-[11px] lg:text-xs leading-tight font-bold rounded tracking-normal lg:tracking-wide transition-colors border
-          ${mode === 'prepayment'
+        onClick={() => onModeChange('presentations')}
+        className={`flex-[1.8] min-w-0 lg:flex-none px-0.5 lg:px-4 py-1.5 text-[10px] sm:text-[11px] lg:text-xs leading-tight font-bold rounded tracking-normal lg:tracking-wide transition-colors border
+          ${mode === 'presentations'
             ? 'bg-imperial-navy text-white border-imperial-navy'
             : 'bg-transparent text-imperial-navy border-imperial-greige hover:border-imperial-bronze'
           }`}
       >
-        <span className="sm:hidden">ПОГАШЕНИЕ</span>
-        <span className="hidden sm:inline">ДОСРОЧНОЕ ПОГАШЕНИЕ</span>
+        ПРЕЗЕНТАЦИИ
       </button>
       <button
         onClick={() => onModeChange('availability')}
@@ -416,10 +415,10 @@ export default function HomePage() {
     )
   }
 
-  // ── PREPAYMENT MODE ──
-  if (mode === 'prepayment') {
+  // ── PRESENTATIONS MODE ──
+  if (mode === 'presentations') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh', minHeight: '-webkit-fill-available' }}>
+      <div className="flex h-screen h-[100dvh] flex-col">
         <div style={{
           backgroundColor: 'white',
           borderBottom: '1px solid #E5DDD4',
@@ -431,8 +430,8 @@ export default function HomePage() {
         }}>
           <TabBar mode={mode} onModeChange={setMode} />
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}>
-          <PrepaymentCalculator />
+        <div style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehaviorY: 'contain' } as React.CSSProperties}>
+          <ProjectPresentations />
         </div>
       </div>
     )
