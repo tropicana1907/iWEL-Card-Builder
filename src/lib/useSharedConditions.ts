@@ -14,7 +14,7 @@ export function useSharedConditions(project: string, mode: 'full' | 'installment
     const url = process.env.NEXT_PUBLIC_IWEL_DATA_URL, key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
     if (!url || !key) return
     const controller = new AbortController()
-    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_public_documents?document_key=eq.conditions&select=payload`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
+    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
       .then(async r => { if (!r.ok) throw Error('unavailable'); const data = await r.json(); const p = data?.[0]?.payload?.projects; if (!Array.isArray(p)) throw Error('invalid'); setProjects(p) })
       .catch(e => { if (e.name !== 'AbortError') setError(true) })
     return () => controller.abort()
