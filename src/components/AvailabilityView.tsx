@@ -94,7 +94,7 @@ export default function AvailabilityView({ onPick }: {
     const key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
     if (!url || !key) return
     const controller = new AbortController()
-    const endpoint = `${url.replace(/\/$/, '')}/rest/v1/iwel_public_documents?document_key=eq.availability&select=payload`
+    const endpoint = `${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.availability&select=payload`
     fetch(endpoint, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Shared availability unavailable')
