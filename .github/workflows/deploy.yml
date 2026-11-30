@@ -24,6 +24,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          NEXT_PUBLIC_IWEL_DATA_URL: https://dqoywlkuuqiypcewhgrd.supabase.co
+          NEXT_PUBLIC_IWEL_PUBLIC_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxb3l3bGt1dXFpeXBjZXdoZ3JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzExNzksImV4cCI6MjExMTY0NzE3OX0.AJwXiN6EnRNDUzUzc_CfVqpgLJDP1R1tQvaAU_CEV2g
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
