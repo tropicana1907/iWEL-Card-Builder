@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react'
 import type { AppState, ProjectPreset, CompassOrientation } from '@/types'
 import { fmt, parseArea, calcForward, suggestDownPayment } from '@/lib/calculator'
 import { useEmbedded } from '@/lib/embedded'
+import { useSharedConditions } from '@/lib/useSharedConditions'
 import { APARTMENT_TYPES } from '@/config/constants'
 import { imperialTemplate } from '@/projectTemplates/imperial'
 import { towersTemplate } from '@/projectTemplates/towers'
@@ -59,6 +60,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
   const pricePerSqm = state.offerPricePerSqm || 0
   const months = state.offerMonths || 36
   const dp = state.downPayment
+  const sharedConditions = useSharedConditions(state.projectTemplate, state.offerPaymentMode)
   // Imperial terrace surcharge: +5 000 ₽/m² when hasTerrace is set
   const terraceSurcharge = state.projectTemplate === 'imperial' && state.hasTerrace ? 5_000 : 0
   const effectivePpm = pricePerSqm + terraceSurcharge
@@ -462,6 +464,29 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
 
         {/* ── РАСЧЁТ ── */}
         <Divider label="Расчёт" />
+
+        {sharedConditions.configured && <div className="mb-3">
+          <Label>Условие продаж</Label>
+          {sharedConditions.loading && <p>Загружаем условия…</p>}
+          {sharedConditions.error && <p role="alert">Не удалось загрузить актуальные условия. Проверьте цену перед расчётом.</p>}
+          {!sharedConditions.loading && !sharedConditions.error && <select
+            aria-label="Выберите условие продаж"
+            value=""
+            onChange={event => {
+              const rate = sharedConditions.rates[Number(event.target.value)]
+              if (!rate) return
+              const newMonths = state.offerPaymentMode === 'installment' && rate.months ? rate.months : months
+              const newPpm = rate.price + terraceSurcharge
+              onChange({ offerPricePerSqm: rate.price, offerMonths: newMonths,
+                offerCalcResult: area > 0 ? calcForward(area, newPpm, dp, newMonths) : null })
+            }}
+            className="w-full border border-imperial-greige rounded px-3 py-2 text-sm text-imperial-navy"
+          >
+            <option value="" disabled>Выберите условие для квартиры</option>
+            {sharedConditions.rates.map((rate, index) => <option key={index} value={index}>{rate.label}</option>)}
+          </select>}
+          <p className="text-xs text-gray-500 mt-1">Выберите условие с учётом блока, площади и категории покупателя.</p>
+        </div>}
 
         {/* Price per m² — always the primary input */}
         <div className="mb-3">

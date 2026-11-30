@@ -5,6 +5,7 @@ import type { CalcVariant, CalcResult, ApartmentType, ProjectPreset, CalcMode } 
 import { parseArea, fmt, calcForward, calcReverse, suggestDownPayment, PRESET_PRICES } from '@/lib/calculator'
 import { APARTMENT_TYPES } from '@/config/constants'
 import { saveCalcVariants, loadCalcVariants } from '@/lib/storage'
+import { useSharedConditions } from '@/lib/useSharedConditions'
 
 const C = {
   navy: '#1B2D4F',
@@ -55,14 +56,14 @@ const digits = (s: string) => s.replace(/\D/g, '')
 const fmtDigits = (s: string) => (digits(s) ? Number(digits(s)).toLocaleString('ru-RU') : '')
 
 
-function applyPreset(v: CalcVariant, preset: ProjectPreset): CalcVariant {
+function applyPreset(v: CalcVariant, preset: ProjectPreset, shared = false): CalcVariant {
   const p = PRESET_PRICES[preset]
   const area = parseArea(v.area)
   const suggestedDp = area > 0 ? suggestDownPayment(area) : 1_000_000
   return {
     ...v,
     preset,
-    pricePerSqm: preset === 'none' ? '' : String(p.pricePerSqm),
+    pricePerSqm: preset === 'none' || shared ? '' : String(p.pricePerSqm),
     months: String(p.maxMonths),
     downPayment: preset !== 'none' ? String(suggestedDp) : v.downPayment,
   }
@@ -83,6 +84,7 @@ function VariantCard({
   onRemove: () => void
   onCreateOffer: (v: CalcVariant, r: CalcResult) => void
 }) {
+  const installmentConditions = useSharedConditions(variant.preset, 'installment')
   const area = parseArea(variant.area)
   const pricePerSqm = parseFloat(variant.pricePerSqm) || 0
   const downPayment = parseFloat(variant.downPayment) || 0
@@ -206,7 +208,7 @@ function VariantCard({
           {(['imperial', 'towers', 'azur-prime', 'azur-residence'] as ProjectPreset[]).map(p => (
             <button
               key={p}
-              onClick={() => onChange(applyPreset(variant, p))}
+              onClick={() => onChange(applyPreset(variant, p, installmentConditions.configured))}
               style={{
                 flex: 1, padding: '7px 4px', borderRadius: '6px',
                 border: `1.5px solid ${variant.preset === p ? C.bronze : C.greige}`,
@@ -220,7 +222,7 @@ function VariantCard({
           ))}
         </div>
         {/* Inline pricing hint for selected project */}
-        {variant.preset !== 'none' && PRICING_HINT[variant.preset] && (
+        {variant.preset !== 'none' && !installmentConditions.configured && PRICING_HINT[variant.preset] && (
           <div style={{
             marginTop: '7px',
             padding: '7px 10px',
@@ -235,6 +237,19 @@ function VariantCard({
             {PRICING_HINT[variant.preset]}
           </div>
         )}
+
+        {variant.preset !== 'none' && installmentConditions.configured && <div style={{ marginTop: 8 }}>
+          {installmentConditions.loading && <p>Загружаем условия…</p>}
+          {installmentConditions.error && <p role="alert">Не удалось загрузить актуальные условия. Проверьте цену перед расчётом.</p>}
+          {!installmentConditions.loading && !installmentConditions.error && <select aria-label="Условие продаж" value="" onChange={event => {
+            const rate = installmentConditions.rates[Number(event.target.value)]
+            if (rate) onChange({ ...variant, pricePerSqm: String(rate.price), months: rate.months ? String(rate.months) : variant.months })
+          }} style={{ maxWidth: '100%', padding: 8 }}>
+            <option value="" disabled>Выберите условие для квартиры</option>
+            {installmentConditions.rates.map((rate, index) => <option key={index} value={index}>{rate.label}</option>)}
+          </select>}
+          <p>Выберите условие с учётом блока, площади и категории покупателя.</p>
+        </div>}
 
         {/* Terrace toggle — Imperial only */}
         {variant.preset === 'imperial' && (
