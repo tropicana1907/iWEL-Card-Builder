@@ -321,7 +321,7 @@ export default function PricingConditions() {
     const key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
     if (!url || !key) return
     const controller = new AbortController()
-    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_public_documents?document_key=eq.conditions&select=payload`, {
+    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal,
     }).then(async response => {
       if (!response.ok) throw new Error('Conditions unavailable')
