@@ -10,14 +10,24 @@ export function useSharedConditions(project: string, mode: 'full' | 'installment
   const configured = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState(false)
+  const [revision, setRevision] = useState<number | null>(null)
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_IWEL_DATA_URL, key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
     if (!url || !key) return
     const controller = new AbortController()
-    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
-      .then(async r => { if (!r.ok) throw Error('unavailable'); const data = await r.json(); const p = data?.[0]?.payload?.projects; if (!Array.isArray(p)) throw Error('invalid'); setProjects(p) })
-      .catch(e => { if (e.name !== 'AbortError') setError(true) })
-    return () => controller.abort()
+    let sequence = 0
+    const refresh = () => {
+      const current = ++sequence
+      fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload,revision`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
+        .then(async r => { if (!r.ok) throw Error('unavailable'); const data = await r.json(); const p = data?.[0]?.payload?.projects; if (!Array.isArray(p)) throw Error('invalid'); if (current !== sequence) return; setProjects(p); setRevision(data[0].revision); setError(false) })
+        .catch(e => { if (e.name !== 'AbortError' && current === sequence) {setProjects(null); setError(true)} })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(onVisible, 30_000)
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
   const match = projects?.find(p => p.project.toUpperCase() === projectNames[project])
   const rates: Rate[] = []
@@ -30,5 +40,5 @@ export function useSharedConditions(project: string, mode: 'full' | 'installment
       if (price > 0) rates.push({ label: [section.title, divider, row.label, row.sub, section.tag, mode === 'full' ? '100% оплата' : row.term, `${price.toLocaleString('ru-RU')} ₽/м²`].filter(Boolean).join(' · '), price, months: Number.isFinite(months) && months > 0 ? months : null })
     }
   }
-  return { configured, loading: configured && !projects && !error, error, rates, sections: match?.sections || [] }
+  return { configured, loading: configured && !projects && !error, error, revision, rates, sections: match?.sections || [] }
 }
