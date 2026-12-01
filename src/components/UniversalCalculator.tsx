@@ -679,7 +679,8 @@ export default function UniversalCalculator({ onCreateOffer }: Props) {
     nextId = Math.max(nextId, ...saved.map(v => Number(v.id) + 1).filter(n => Number.isFinite(n)))
     return saved.map(v => {
       const x = { ...makeVariant(v.id), ...v }
-      return { ...x, pricePerSqm: digits(x.pricePerSqm), downPayment: digits(x.downPayment), desiredMonthly: digits(x.desiredMonthly) }
+      const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+      return { ...x, pricePerSqm: sharedPricingEnabled ? '' : digits(x.pricePerSqm), downPayment: digits(x.downPayment), desiredMonthly: digits(x.desiredMonthly) }
     })
   })
 
