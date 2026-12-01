@@ -70,7 +70,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
       onMsg?.('Условия изменились. Выберите актуальную цену ещё раз.')
     }
     lastConditionsRevision.current = revision
-  }, [sharedConditions.revision])
+  }, [sharedConditions.revision, onChange, onMsg])
   // Imperial terrace surcharge: +5 000 ₽/m² when hasTerrace is set
   const terraceSurcharge = state.projectTemplate === 'imperial' && state.hasTerrace ? 5_000 : 0
   const effectivePpm = pricePerSqm + terraceSurcharge
