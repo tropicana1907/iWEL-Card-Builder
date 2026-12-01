@@ -321,7 +321,10 @@ export default function PricingConditions() {
     const key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
     if (!url || !key) return
     const controller = new AbortController()
-    fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, {
+    let sequence = 0
+    const refresh = () => {
+      const current = ++sequence
+      fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal,
     }).then(async response => {
       if (!response.ok) throw new Error('Conditions unavailable')
@@ -331,10 +334,17 @@ export default function PricingConditions() {
         typeof p.project === 'string' && Array.isArray(p.sections) && p.sections.every(s => Array.isArray(s.rows)))) {
         throw new Error('Invalid conditions')
       }
+      if (current !== sequence) return
       setProjects(items)
       setSharedState('ready')
-    }).catch(error => { if (error.name !== 'AbortError') setSharedState('error') })
-    return () => controller.abort()
+    }).catch(error => { if (error.name !== 'AbortError' && current === sequence) setSharedState('error') })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(onVisible, 30_000)
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
   return (
     <div style={{
