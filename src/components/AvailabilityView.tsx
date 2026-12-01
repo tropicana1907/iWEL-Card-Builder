@@ -95,18 +95,28 @@ export default function AvailabilityView({ onPick }: {
     if (!url || !key) return
     const controller = new AbortController()
     const endpoint = `${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.availability&select=payload`
-    fetch(endpoint, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
+    let sequence = 0
+    const refresh = () => {
+      const current = ++sequence
+      fetch(endpoint, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Shared availability unavailable')
         const rows = await response.json()
         const snapshot = rows?.[0]?.payload
         if (!snapshot || typeof snapshot.updatedAt !== 'string' || !snapshot.projects ||
           !PROJECTS.every(p => Array.isArray(snapshot.projects[p.key]?.apartments))) throw new Error('Invalid shared availability')
+        if (current !== sequence) return
         setSnapshot(snapshot)
         setSharedState('ready')
       })
-      .catch(error => { if (error.name !== 'AbortError') setSharedState('error') })
-    return () => controller.abort()
+      .catch(error => { if (error.name !== 'AbortError' && current === sequence) setSharedState('error') })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(onVisible, 30_000)
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
   // Remember the last view — the tab unmounts on every switch (owner: «вернулась — а там уже Империал»)
   const [saved] = useState(loadView)
