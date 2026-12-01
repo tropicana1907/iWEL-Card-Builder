@@ -91,7 +91,7 @@ function VariantCard({
     if (revision === null) return
     if (lastConditionsRevision.current !== null && lastConditionsRevision.current !== revision) onChange({ ...variant, pricePerSqm: '' })
     lastConditionsRevision.current = revision
-  }, [installmentConditions.revision])
+  }, [installmentConditions.revision, onChange, variant])
   const area = parseArea(variant.area)
   const pricePerSqm = parseFloat(variant.pricePerSqm) || 0
   const downPayment = parseFloat(variant.downPayment) || 0
