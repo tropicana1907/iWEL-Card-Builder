@@ -355,6 +355,8 @@ export default function HomePage() {
       offerPricePerSqm: ppm,
       offerMonths: months,
       offerCalcMode: variant.mode,
+      offerPaymentMode: 'installment',
+      hasTerrace: variant.hasTerrace,
       downPayment: calcResult.requiredDownPayment,
       ...(savedSitePlan ? { customSitePlan: savedSitePlan } : {}),
       ...NO_VIEW_POINT,
