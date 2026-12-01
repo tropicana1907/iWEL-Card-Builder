@@ -370,7 +370,8 @@ export default function HomePage() {
     const type: ApartmentType = apt.area < 30 ? 'Студия' : apt.area < 50 ? 'Евро-2' : apt.area < 90 ? '2-комнатная' : '3-комнатная'
     const plan = findAptPlan(project, apt, state.block)
     const savedSitePlan = loadProjectSitePlan(project)
-    const ppm = state.offerPricePerSqm
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    const ppm = sharedPricingEnabled ? 0 : state.offerPricePerSqm
     const calc = ppm > 0 ? calcForward(apt.area, ppm, state.downPayment, state.offerMonths || 36) : null
     update({
       projectTemplate: project,
@@ -385,6 +386,7 @@ export default function HomePage() {
       planImage: plan ? plan.src : null,
       planLocked: false,
       offerCalcResult: calc,
+      offerPricePerSqm: ppm,
       ...(savedSitePlan ? { customSitePlan: savedSitePlan } : {}),
       ...NO_VIEW_POINT,
     })
