@@ -284,7 +284,8 @@ export default function HomePage() {
     if (!area) missing.push('площадь')
     // Price is required unless the Imperial legacy price grid is in use —
     // it is the only template with official hardcoded prices on the card
-    const usingLegacyImperialGrid = !state.offerCalcResult && state.projectTemplate === 'imperial'
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    const usingLegacyImperialGrid = !state.offerCalcResult && state.projectTemplate === 'imperial' && !sharedPricingEnabled
     if (usingLegacyImperialGrid && area > 0 && state.downPayment > pricing.installmentPrice) missing.push('первый взнос: он превышает стоимость квартиры')
     if (!state.offerCalcResult && !usingLegacyImperialGrid) missing.push('цена за м²')
     if (!state.type) missing.push('тип квартиры')
