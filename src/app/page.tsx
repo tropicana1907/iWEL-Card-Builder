@@ -226,7 +226,8 @@ export default function HomePage() {
     const saved = loadState()
     const template = (saved.projectTemplate as string) || 'imperial'
     const sitePlan = loadProjectSitePlan(template)
-    setState(prev => ({ ...prev, ...saved, customSitePlan: sitePlan }))
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    setState(prev => ({ ...prev, ...saved, customSitePlan: sitePlan, ...(sharedPricingEnabled ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) }))
   }, [])
 
   useEffect(() => {
