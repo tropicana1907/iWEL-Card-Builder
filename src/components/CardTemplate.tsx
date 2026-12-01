@@ -490,7 +490,8 @@ const CardTemplate = forwardRef<HTMLDivElement, Props>(({ state, pricing, templa
   // Universal calc result wins; the hardcoded legacy price grid belongs to
   // Imperial only (v1 bug: Башни without entered price showed Imperial prices)
   const useUniversalCalc = state.offerCalcResult !== null
-  const showLegacyGrid = !useUniversalCalc && tpl.id === 'imperial'
+  const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+  const showLegacyGrid = !useUniversalCalc && tpl.id === 'imperial' && !sharedPricingEnabled
 
   // Pixel-exact heights that sum to CARD_HEIGHT (2060).
   // v2.3: the floorplan is the hero (~45% of the card) — owner's request;
