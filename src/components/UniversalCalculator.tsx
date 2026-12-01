@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { CalcVariant, CalcResult, ApartmentType, ProjectPreset, CalcMode } from '@/types'
 import { parseArea, fmt, calcForward, calcReverse, suggestDownPayment, PRESET_PRICES } from '@/lib/calculator'
 import { APARTMENT_TYPES } from '@/config/constants'
@@ -85,6 +85,13 @@ function VariantCard({
   onCreateOffer: (v: CalcVariant, r: CalcResult) => void
 }) {
   const installmentConditions = useSharedConditions(variant.preset, 'installment')
+  const lastConditionsRevision = useRef<number | null>(null)
+  useEffect(() => {
+    const revision = installmentConditions.revision
+    if (revision === null) return
+    if (lastConditionsRevision.current !== null && lastConditionsRevision.current !== revision) onChange({ ...variant, pricePerSqm: '' })
+    lastConditionsRevision.current = revision
+  }, [installmentConditions.revision])
   const area = parseArea(variant.area)
   const pricePerSqm = parseFloat(variant.pricePerSqm) || 0
   const downPayment = parseFloat(variant.downPayment) || 0
@@ -292,7 +299,7 @@ function VariantCard({
           {APARTMENT_TYPES.map(t => (
             <button
               key={t}
-              onClick={() => set({ type: t as ApartmentType })}
+              onClick={() => set({ type: t as ApartmentType, ...(installmentConditions.configured && variant.type !== t ? { pricePerSqm: '' } : {}) })}
               style={{
                 padding: '5px 8px', borderRadius: '5px',
                 border: `1.5px solid ${variant.type === t ? C.navy : C.greige}`,
@@ -320,6 +327,7 @@ function VariantCard({
               const newDp = suggestDownPayment(newArea)
               set({
                 area: e.target.value,
+                ...(installmentConditions.configured ? { pricePerSqm: '' } : {}),
                 downPayment: variant.downPayment || String(newDp),
               })
             }}
