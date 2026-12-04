@@ -10,6 +10,7 @@ import ProjectPresentations from '@/components/ProjectPresentations'
 import AvailabilityView, { type AvailabilityApt, type AvailabilityProject } from '@/components/AvailabilityView'
 import { findAptPlan } from '@/lib/aptPlan'
 import { calculatePrices, parseArea, calcForward } from '@/lib/calculator'
+import { useSharedConditions } from '@/lib/useSharedConditions'
 import { exportToPNG, exportToJPG, exportToPDF, exportForWhatsApp, exportToClipboard } from '@/lib/export'
 import { saveState, loadState, savePlan, findPlan, saveProjectSitePlan, loadProjectSitePlan, NO_VIEW_POINT } from '@/lib/storage'
 import { getTemplate } from '@/projectTemplates'
@@ -57,13 +58,28 @@ const REF_DATA: Record<string, { title: string; tag?: string; rows: { label: str
 }
 
 function PricingRefPanel({ project }: { project: string }) {
-  const sections = REF_DATA[project] ?? REF_DATA['imperial']
+  const shared = useSharedConditions(project, 'installment')
+  const sections = shared.configured ? shared.sections.map(section => {
+    let divider = ''
+    const rows = section.rows.flatMap(row => {
+      if (row.divider) { divider = row.divider; return [] }
+      const shortPrice = (value: string) => {
+        const n = Number(String(value).replace(/[^\d]/g, ''))
+        return n > 0 ? (n / 1000).toLocaleString('ru-RU') : '—'
+      }
+      return [{ label: [divider, row.label].filter(Boolean).join(' · '), svo: !!row.isSvo,
+        r: shortPrice(row.installment), f: shortPrice(row.full), t: row.term }]
+    })
+    return { title: section.title, tag: section.tag, rows }
+  }) : REF_DATA[project] ?? REF_DATA['imperial']
   return (
     <div style={{ width: 228, background: 'white', borderRadius: 8, border: '1px solid #E5DDD4', overflow: 'hidden', fontSize: 11, boxShadow: '0 2px 16px rgba(27,45,79,0.12)' }}>
       <div style={{ background: '#1B2D4F', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ color: '#B5924C', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Шпаргалка · Условия</span>
         <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 9 }}>тыс ₽/м²</span>
       </div>
+      {shared.loading && <div style={{ padding: 10 }}>Загружаем условия…</div>}
+      {shared.error && <div role="alert" style={{ padding: 10 }}>Не удалось загрузить актуальные условия.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 32px 32px 42px', background: '#F0EBE3', padding: '3px 10px', gap: 2, borderBottom: '1px solid #E5DDD4' }}>
         {['Категория', 'Р', '100%', 'Срок'].map((h, i) => (
           <span key={i} style={{ color: '#6B7A91', fontWeight: 700, fontSize: 9, letterSpacing: '0.04em', textTransform: 'uppercase', textAlign: i > 0 ? 'right' : 'left' }}>{h}</span>
@@ -210,7 +226,8 @@ export default function HomePage() {
     const saved = loadState()
     const template = (saved.projectTemplate as string) || 'imperial'
     const sitePlan = loadProjectSitePlan(template)
-    setState(prev => ({ ...prev, ...saved, customSitePlan: sitePlan }))
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    setState(prev => ({ ...prev, ...saved, customSitePlan: sitePlan, ...(sharedPricingEnabled ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) }))
   }, [])
 
   useEffect(() => {
@@ -268,7 +285,9 @@ export default function HomePage() {
     if (!area) missing.push('площадь')
     // Price is required unless the Imperial legacy price grid is in use —
     // it is the only template with official hardcoded prices on the card
-    const usingLegacyImperialGrid = !state.offerCalcResult && state.projectTemplate === 'imperial'
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    const usingLegacyImperialGrid = !state.offerCalcResult && state.projectTemplate === 'imperial' && !sharedPricingEnabled
+    if (usingLegacyImperialGrid && area > 0 && state.downPayment > pricing.installmentPrice) missing.push('первый взнос: он превышает стоимость квартиры')
     if (!state.offerCalcResult && !usingLegacyImperialGrid) missing.push('цена за м²')
     if (!state.type) missing.push('тип квартиры')
     if (!state.planImage) missing.push('планировку квартиры')
@@ -337,6 +356,8 @@ export default function HomePage() {
       offerPricePerSqm: ppm,
       offerMonths: months,
       offerCalcMode: variant.mode,
+      offerPaymentMode: 'installment',
+      hasTerrace: variant.hasTerrace,
       downPayment: calcResult.requiredDownPayment,
       ...(savedSitePlan ? { customSitePlan: savedSitePlan } : {}),
       ...NO_VIEW_POINT,
@@ -352,7 +373,8 @@ export default function HomePage() {
     const type: ApartmentType = apt.area < 30 ? 'Студия' : apt.area < 50 ? 'Евро-2' : apt.area < 90 ? '2-комнатная' : '3-комнатная'
     const plan = findAptPlan(project, apt, state.block)
     const savedSitePlan = loadProjectSitePlan(project)
-    const ppm = state.offerPricePerSqm
+    const sharedPricingEnabled = Boolean(process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY)
+    const ppm = sharedPricingEnabled ? 0 : state.offerPricePerSqm
     const calc = ppm > 0 ? calcForward(apt.area, ppm, state.downPayment, state.offerMonths || 36) : null
     update({
       projectTemplate: project,
@@ -367,6 +389,7 @@ export default function HomePage() {
       planImage: plan ? plan.src : null,
       planLocked: false,
       offerCalcResult: calc,
+      offerPricePerSqm: ppm,
       ...(savedSitePlan ? { customSitePlan: savedSitePlan } : {}),
       ...NO_VIEW_POINT,
     })

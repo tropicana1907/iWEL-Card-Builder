@@ -43,9 +43,10 @@ export function calculatePrices(
   const installmentPrice = Math.round(a * INSTALLMENT)
   const svoCashPrice = Math.round(a * SVO_CASH)
   const svoInstallmentPrice = Math.round(a * SVO_INSTALL)
-  const dp = Math.max(0, downPayment)
+  // A down payment cannot exceed the price of the apartment.
+  const dp = Math.min(Math.max(0, downPayment), installmentPrice)
   const monthlyInstallment = a > 0 ? Math.round((installmentPrice - dp) / MONTHS) : 0
-  const svoMonthlyInstallment = a > 0 ? Math.round((svoInstallmentPrice - dp) / MONTHS) : 0
+  const svoMonthlyInstallment = a > 0 ? Math.round(Math.max(0, svoInstallmentPrice - dp) / MONTHS) : 0
 
   return {
     cashPrice,

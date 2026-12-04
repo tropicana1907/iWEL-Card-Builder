@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
 const C = {
   navy:   '#1B2D4F',
   bronze: '#B5924C',
@@ -310,6 +312,40 @@ function ProjectBlock({ data }: { data: ProjectData }) {
 }
 
 export default function PricingConditions() {
+  const [projects, setProjects] = useState<ProjectData[] | null>(null)
+  const [sharedState, setSharedState] = useState<'local' | 'loading' | 'ready' | 'error'>(
+    process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY ? 'loading' : 'local',
+  )
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_IWEL_DATA_URL
+    const key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
+    if (!url || !key) return
+    const controller = new AbortController()
+    let sequence = 0
+    const refresh = () => {
+      const current = ++sequence
+      fetch(`${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.conditions&select=payload`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error('Conditions unavailable')
+      const rows = await response.json()
+      const items = rows?.[0]?.payload?.projects
+      if (!Array.isArray(items) || items.length !== 4 || !items.every((p: ProjectData) =>
+        typeof p.project === 'string' && Array.isArray(p.sections) && p.sections.every(s => Array.isArray(s.rows)))) {
+        throw new Error('Invalid conditions')
+      }
+      if (current !== sequence) return
+      setProjects(items)
+      setSharedState('ready')
+    }).catch(error => { if (error.name !== 'AbortError' && current === sequence) setSharedState('error') })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(onVisible, 30_000)
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible) }
+  }, [])
   return (
     <div style={{
       flex: 1,
@@ -318,11 +354,11 @@ export default function PricingConditions() {
       padding: '20px 16px 40px',
     }}>
       <div style={{ maxWidth: 680, margin: '0 auto' }}>
-        <ProjectBlock data={TOWERS} />
-        <ProjectBlock data={IMPERIAL} />
-        <ProjectBlock data={AZUR_PRIME} />
-        <ProjectBlock data={AZUR_RESIDENCE} />
-        <p style={{
+        {sharedState === 'loading' && <p>Загружаем условия продаж…</p>}
+        {sharedState === 'error' && <p role="alert">Не удалось загрузить актуальные условия. Обновите страницу или уточните условия у менеджера.</p>}
+        {sharedState === 'local' && [TOWERS, IMPERIAL, AZUR_PRIME, AZUR_RESIDENCE].map(p => <ProjectBlock key={p.project} data={p} />)}
+        {sharedState === 'ready' && projects?.map(p => <ProjectBlock key={p.project} data={p} />)}
+        {sharedState === 'local' && <p style={{
           textAlign: 'right',
           fontSize: 11,
           color: C.muted,
@@ -330,7 +366,7 @@ export default function PricingConditions() {
           marginTop: 8,
         }}>
           TOWERS · ИМПЕРИАЛ · Актуально на сентябрь 2026
-        </p>
+        </p>}
       </div>
     </div>
   )

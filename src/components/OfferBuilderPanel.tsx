@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react'
 import type { AppState, ProjectPreset, CompassOrientation } from '@/types'
 import { fmt, parseArea, calcForward, suggestDownPayment } from '@/lib/calculator'
 import { useEmbedded } from '@/lib/embedded'
+import { useSharedConditions } from '@/lib/useSharedConditions'
 import { APARTMENT_TYPES } from '@/config/constants'
 import { imperialTemplate } from '@/projectTemplates/imperial'
 import { towersTemplate } from '@/projectTemplates/towers'
@@ -59,6 +60,17 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
   const pricePerSqm = state.offerPricePerSqm || 0
   const months = state.offerMonths || 36
   const dp = state.downPayment
+  const sharedConditions = useSharedConditions(state.projectTemplate, state.offerPaymentMode)
+  const lastConditionsRevision = useRef<number | null>(null)
+  useEffect(() => {
+    const revision = sharedConditions.revision
+    if (revision === null) return
+    if (lastConditionsRevision.current !== null && lastConditionsRevision.current !== revision) {
+      onChange({ offerPricePerSqm: 0, offerCalcResult: null })
+      onMsg?.('Условия изменились. Выберите актуальную цену ещё раз.')
+    }
+    lastConditionsRevision.current = revision
+  }, [sharedConditions.revision, onChange, onMsg])
   // Imperial terrace surcharge: +5 000 ₽/m² when hasTerrace is set
   const terraceSurcharge = state.projectTemplate === 'imperial' && state.hasTerrace ? 5_000 : 0
   const effectivePpm = pricePerSqm + terraceSurcharge
@@ -114,6 +126,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
       viewNorth: full.viewNorth,
       viewEast: full.viewEast,
       viewSouth: full.viewSouth,
+      ...(sharedConditions.configured ? { offerPricePerSqm: 0, offerCalcResult: null } : {}),
     })
     setShowAptPicker(false)
     onMsg?.('Квартира загружена ✓')
@@ -234,6 +247,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
                   const savedSitePlan = loadProjectSitePlan(v)
                   onChange({
                     projectTemplate: v,
+                    ...(sharedConditions.configured && state.projectTemplate !== v ? { offerPricePerSqm: 0, offerCalcResult: null } : {}),
                     address: tpl?.address ?? state.address,
                     compassOrientation: tpl?.compassOrientation ?? state.compassOrientation,
                     ceilingHeight: tpl?.defaultCeilingHeight ?? state.ceilingHeight,
@@ -263,7 +277,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
             ]).map(({ v, l }) => (
               <button
                 key={v}
-                onClick={() => onChange({ offerPaymentMode: v })}
+                onClick={() => onChange({ offerPaymentMode: v, ...(sharedConditions.configured && state.offerPaymentMode !== v ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) })}
                 className={`flex-1 py-2 text-xs font-bold transition-colors tracking-wide uppercase
                   ${state.offerPaymentMode === v
                     ? 'bg-imperial-navy text-white'
@@ -348,7 +362,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
               {[1, 2, 3, 4, 5].map(n => (
                 <button
                   key={n}
-                  onClick={() => onChange({ block: n })}
+                  onClick={() => onChange({ block: n, ...(sharedConditions.configured && state.block !== n ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) })}
                   className={`w-full h-9 rounded text-sm font-bold border transition-colors
                     ${state.block === n
                       ? 'bg-imperial-navy text-white border-imperial-navy'
@@ -378,7 +392,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
             {APARTMENT_TYPES.map(t => (
               <button
                 key={t}
-                onClick={() => onChange({ type: t })}
+                onClick={() => onChange({ type: t, ...(sharedConditions.configured && state.type !== t ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) })}
                 className={`py-1.5 px-2 rounded text-xs font-semibold border transition-colors
                   ${state.type === t
                     ? 'bg-imperial-navy text-white border-imperial-navy'
@@ -428,7 +442,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
                 const isDpDefault = dp === 0 || dp === 1_000_000 || dp === 2_500_000
                 const newDp = isDpDefault ? suggestDownPayment(newArea) : dp
                 const calc = newArea > 0 && pricePerSqm > 0 ? calcForward(newArea, effectivePpm, newDp, months) : null
-                onChange({ area: e.target.value, downPayment: newDp, offerCalcResult: calc })
+                onChange({ area: e.target.value, downPayment: newDp, offerCalcResult: sharedConditions.configured ? null : calc, ...(sharedConditions.configured ? { offerPricePerSqm: 0 } : {}) })
               }}
               placeholder="82.88"
               className="w-full border border-imperial-greige rounded px-3 py-2 text-sm text-imperial-navy focus:outline-none focus:border-imperial-bronze"
@@ -454,7 +468,7 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
           <input
             type="text"
             value={state.floors}
-            onChange={e => onChange({ floors: e.target.value })}
+            onChange={e => onChange({ floors: e.target.value, ...(sharedConditions.configured ? { offerPricePerSqm: 0, offerCalcResult: null } : {}) })}
             placeholder="7, 11, 12"
             className="w-full border border-imperial-greige rounded px-3 py-2 text-sm text-imperial-navy focus:outline-none focus:border-imperial-bronze"
           />
@@ -462,6 +476,29 @@ export default function OfferBuilderPanel({ state, onChange, onOpenSitePlanEdito
 
         {/* ── РАСЧЁТ ── */}
         <Divider label="Расчёт" />
+
+        {sharedConditions.configured && <div className="mb-3">
+          <Label>Условие продаж</Label>
+          {sharedConditions.loading && <p>Загружаем условия…</p>}
+          {sharedConditions.error && <p role="alert">Не удалось загрузить актуальные условия. Проверьте цену перед расчётом.</p>}
+          {!sharedConditions.loading && !sharedConditions.error && <select
+            aria-label="Выберите условие продаж"
+            value=""
+            onChange={event => {
+              const rate = sharedConditions.rates[Number(event.target.value)]
+              if (!rate) return
+              const newMonths = state.offerPaymentMode === 'installment' && rate.months ? rate.months : months
+              const newPpm = rate.price + terraceSurcharge
+              onChange({ offerPricePerSqm: rate.price, offerMonths: newMonths,
+                offerCalcResult: area > 0 ? calcForward(area, newPpm, dp, newMonths) : null })
+            }}
+            className="w-full border border-imperial-greige rounded px-3 py-2 text-sm text-imperial-navy"
+          >
+            <option value="" disabled>Выберите условие для квартиры</option>
+            {sharedConditions.rates.map((rate, index) => <option key={index} value={index}>{rate.label}</option>)}
+          </select>}
+          <p className="text-xs text-gray-500 mt-1">Выберите условие с учётом блока, площади и категории покупателя.</p>
+        </div>}
 
         {/* Price per m² — always the primary input */}
         <div className="mb-3">

@@ -19,6 +19,7 @@ export interface AvailabilityApt {
   pos?: number
   ord?: number // column (riser) on the floor, when the chessboard numbering doesn't give it
   hide?: boolean // closed floor / riser without a number — grey cell, no number or area
+  seaOverride?: boolean // Explicit editor correction; missing means use the project plan
 }
 export type AvailabilityProject = 'imperial' | 'towers' | 'azur-prime' | 'azur-residence'
 
@@ -26,7 +27,7 @@ interface Snapshot {
   updatedAt: string
   projects: Record<string, { source: string; skipped: string[]; apartments: AvailabilityApt[] }>
 }
-const SNAPSHOT = data as Snapshot
+const ORIGINAL_SNAPSHOT = data as Snapshot
 
 const PROJECTS: { key: AvailabilityProject; label: string; blockWord: string; single?: boolean }[] = [
   { key: 'imperial', label: 'Империал', blockWord: 'Блок' },
@@ -82,6 +83,41 @@ const aptNum = (s: string) => parseFloat(s.replace('/', '.')) || 0
 export default function AvailabilityView({ onPick }: {
   onPick: (project: AvailabilityProject, apt: AvailabilityApt) => void
 }) {
+  // With a configured shared database, never silently show a stale snapshot
+  // as current if the database cannot be reached.
+  const [SNAPSHOT, setSnapshot] = useState<Snapshot>(ORIGINAL_SNAPSHOT)
+  const [sharedState, setSharedState] = useState<'local' | 'loading' | 'ready' | 'error'>(
+    process.env.NEXT_PUBLIC_IWEL_DATA_URL && process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY ? 'loading' : 'local',
+  )
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_IWEL_DATA_URL
+    const key = process.env.NEXT_PUBLIC_IWEL_PUBLIC_KEY
+    if (!url || !key) return
+    const controller = new AbortController()
+    const endpoint = `${url.replace(/\/$/, '')}/rest/v1/iwel_live_feed?document_key=eq.availability&select=payload`
+    let sequence = 0
+    const refresh = () => {
+      const current = ++sequence
+      fetch(endpoint, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Shared availability unavailable')
+        const rows = await response.json()
+        const snapshot = rows?.[0]?.payload
+        if (!snapshot || typeof snapshot.updatedAt !== 'string' || !snapshot.projects ||
+          !PROJECTS.every(p => Array.isArray(snapshot.projects[p.key]?.apartments))) throw new Error('Invalid shared availability')
+        if (current !== sequence) return
+        setSnapshot(snapshot)
+        setSharedState('ready')
+      })
+      .catch(error => { if (error.name !== 'AbortError' && current === sequence) setSharedState('error') })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = window.setInterval(onVisible, 30_000)
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', onVisible) }
+  }, [])
   // Remember the last view — the tab unmounts on every switch (owner: «вернулась — а там уже Империал»)
   const [saved] = useState(loadView)
   const [project, setProject] = useState<AvailabilityProject>(saved.project)
@@ -133,13 +169,18 @@ export default function AvailabilityView({ onPick }: {
   const activeBlock = block !== null && blocks.includes(block) ? block : blocks[0]
   // A building may have several plans (AZUR Prime: 3rd floor with terraces, 4–7 typical) — picked by the shown floor
   const plans = activeBlock ? floorPlansFor(project, activeBlock) : []
-  const isSea = (a: AvailabilityApt) => aptView(project, a.block, a.apt).some(v => v.sea)
+  const isSea = (a: AvailabilityApt) => a.seaOverride ?? aptView(project, a.block, a.apt).some(v => v.sea)
   // The 🌊 mark is shown only on apartments still on sale — sold sea views would upset a client
   const showSea = (a: AvailabilityApt) => (a.status === 'free' || a.status === 'reserved') && isSea(a)
   const sizeOnly = SIZE_FILTERS.find(f => f.key === size)!.test
-  const hasSea = !!plans[0] && !!activeBlock && Object.values(plans[0].sides[activeBlock] ?? {}).some(sd => sd.sea)
+  const hasSea = (!!plans[0] && !!activeBlock && Object.values(plans[0].sides[activeBlock] ?? {}).some(sd => sd.sea)) ||
+    (proj?.apartments ?? []).some(a => a.block === activeBlock && a.seaOverride === true)
   const sizeTest = (area: number, a?: AvailabilityApt) => sizeOnly(area) && (!hasSea || !seaOnly || !a || isSea(a))
-  const viewText = (a: AvailabilityApt) => aptView(project, a.block, a.apt).map(v => v.label).join(' + ')
+  const viewText = (a: AvailabilityApt) => {
+    const views = aptView(project, a.block, a.apt).filter(v => a.seaOverride !== false || !v.sea).map(v => v.label)
+    if (a.seaOverride === true && !aptView(project, a.block, a.apt).some(v => v.sea)) views.unshift('Море')
+    return views.join(' + ')
+  }
 
   const inBlock = (proj?.apartments ?? []).filter(a => a.block === activeBlock)
   const floors = Array.from(new Set(inBlock.map(a => a.floor))).sort((a, b) => b - a)
@@ -153,6 +194,12 @@ export default function AvailabilityView({ onPick }: {
       : planFloors.find(f => inBlock.some(a => a.floor === f && a.status === 'free')) ?? planFloors[0] ?? null)
     : null
   const plan = activeBlock && shownFloor !== null ? floorPlanFor(project, activeBlock, shownFloor) : null
+
+  if (sharedState === 'loading' || sharedState === 'error') {
+    return <div role="status" className="p-8 text-imperial-navy">{sharedState === 'loading'
+      ? 'Загружаем наличие квартир…'
+      : 'Не удалось загрузить актуальное наличие. Обратитесь к администратору и обновите страницу.'}</div>
+  }
 
   return (
     <div className="min-h-full bg-imperial-beige px-4 py-5 lg:px-10 lg:py-8">
