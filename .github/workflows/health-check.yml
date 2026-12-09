@@ -1,0 +1,57 @@
+name: Ежедневная проверка сайта и базы
+
+# Каждый день проверяет, что сайт, кабинет и база Supabase отвечают.
+# Ежедневный запрос к базе также не даёт бесплатному проекту Supabase
+# уснуть из-за недели без активности. При сбое открывается issue в этом
+# репозитории — GitHub присылает о нём письмо владельцу.
+
+on:
+  schedule:
+    - cron: '17 4 * * *' # 07:17 по Москве
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      DATA_URL: https://dqoywlkuuqiypcewhgrd.supabase.co
+      # Публичный ключ (anon) — тот же, что встроен в сайт; он только читает
+      PUBLIC_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxb3l3bGt1dXFpeXBjZXdoZ3JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzExNzksImV4cCI6MjExMTY0NzE3OX0.AJwXiN6EnRNDUzUzc_CfVqpgLJDP1R1tQvaAU_CEV2g
+    steps:
+      - name: Проверка
+        id: probe
+        run: |
+          problems=""
+          for url in https://tropicana1907.github.io/iWEL-Card-Builder/ https://tropicana1907.github.io/iWEL-Card-Builder/admin/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 20 -m 30 "$url" || true)
+            [ "$code" = "200" ] || problems="$problems\n- Страница $url не открывается (ответ $code)"
+          done
+          body=$(curl -s --retry 3 --retry-delay 20 -m 30 "$DATA_URL/rest/v1/iwel_live_feed?select=document_key,payload" \
+            -H "apikey: $PUBLIC_KEY" -H "Authorization: Bearer $PUBLIC_KEY" || true)
+          echo "$body" | python3 -c '
+          import json,sys
+          rows={r["document_key"]:r["payload"] for r in json.load(sys.stdin)}
+          a=rows["availability"]["projects"]; c=rows["conditions"]["projects"]
+          assert all(len(a[p]["apartments"])>0 for p in ("imperial","towers","azur-prime","azur-residence"))
+          assert len(c)>0
+          print("Наличие от", rows["availability"].get("updatedAt"))
+          ' || problems="$problems\n- База Supabase не отдаёт наличие/условия. Возможно, проект на паузе: supabase.com → проект iwel-card-admin → Restore project"
+          if [ -n "$problems" ]; then
+            printf "problems<<EOF\n$problems\nEOF\n" >> "$GITHUB_OUTPUT"
+            printf "Найдены проблемы:$problems\n"; exit 1
+          fi
+          echo "Всё работает"
+      - name: Сообщить о сбое
+        if: failure() && steps.probe.outputs.problems != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBLEMS: ${{ steps.probe.outputs.problems }}
+        run: |
+          title="Сбой: сайт или база iWEL не отвечают"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number -q '.[0].number')
+          text=$(printf "Ежедневная проверка %s нашла проблемы:\n%s\n\nПодробности: %s/%s/actions/runs/%s" "$(date -u +%F)" "$PROBLEMS" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "$text"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$text"; fi
