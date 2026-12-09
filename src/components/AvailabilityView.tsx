@@ -306,14 +306,16 @@ export default function AvailabilityView({ onPick }: {
               // Dense plans (25 apartments a floor) get smaller badges so the drawing stays readable
               const compact = plan.perFloor > 10
               return (
-                <div className={`grid grid-cols-[18px_1fr_18px] sm:grid-cols-[22px_1fr_22px] grid-rows-[auto_1fr_auto] gap-1 items-center w-full mx-auto ${plan.perFloor > 10 ? 'sm:max-w-[960px]' : 'sm:max-w-[640px]'}`}>
+                <div className={`grid grid-cols-[18px_1fr_18px] sm:grid-cols-[22px_1fr_22px] grid-rows-[auto_1fr_auto] gap-1 items-center w-full mx-auto sm:max-w-[860px]`}>
                   <div />
                   <div className={`text-center ${sideCls(sides.top)}`}>{sides.top.label && (sides.top.sea ? '🌊 ' : '↑ ')}{sides.top.label}</div>
                   <div />
                   <div className={`[writing-mode:vertical-rl] rotate-180 text-center ${sideCls(sides.left)}`}>{sides.left.sea ? '🌊 ' : ''}{sides.left.label}</div>
+                  {/* One frame for every project's plan: same width, backing, padding and corners */}
+                  <div className="w-full rounded-lg sm:rounded-xl bg-[#FAF8F6] border border-imperial-greige p-1.5 sm:p-3">
                   <div className="relative w-full" style={{ aspectRatio: String(plan.aspect) }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={plan.image} alt={`План этажа, ${meta.blockWord.toLowerCase()} ${activeBlock}`} className="absolute inset-0 w-full h-full object-contain rounded" />
+                    <img src={plan.image} alt={`План этажа, ${meta.blockWord.toLowerCase()} ${activeBlock}`} className="absolute inset-0 w-full h-full object-contain rounded-md" />
                     {onFloor.map(a => {
                       const p = planPosition(plan, a.apt, a.pos)
                       if (!p) return null
@@ -356,6 +358,7 @@ export default function AvailabilityView({ onPick }: {
                         </button>
                       )
                     })}
+                  </div>
                   </div>
                   <div className={`[writing-mode:vertical-rl] text-center ${sideCls(sides.right)}`}>{sides.right.sea ? '🌊 ' : ''}{sides.right.label}</div>
                   <div />
