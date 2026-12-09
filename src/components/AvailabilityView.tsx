@@ -308,7 +308,7 @@ export default function AvailabilityView({ onPick }: {
               return (
                 <div className={`grid grid-cols-[18px_1fr_18px] sm:grid-cols-[22px_1fr_22px] grid-rows-[auto_1fr_auto] gap-1 items-center w-full mx-auto ${plan.perFloor > 10 ? 'sm:max-w-[960px]' : 'sm:max-w-[640px]'}`}>
                   <div />
-                  <div className={`text-center ${sideCls(sides.top)}`}>{sides.top.sea ? '🌊 ' : '↑ '}{sides.top.label}</div>
+                  <div className={`text-center ${sideCls(sides.top)}`}>{sides.top.label && (sides.top.sea ? '🌊 ' : '↑ ')}{sides.top.label}</div>
                   <div />
                   <div className={`[writing-mode:vertical-rl] rotate-180 text-center ${sideCls(sides.left)}`}>{sides.left.sea ? '🌊 ' : ''}{sides.left.label}</div>
                   <div className="relative w-full" style={{ aspectRatio: String(plan.aspect) }}>
@@ -359,7 +359,7 @@ export default function AvailabilityView({ onPick }: {
                   </div>
                   <div className={`[writing-mode:vertical-rl] text-center ${sideCls(sides.right)}`}>{sides.right.sea ? '🌊 ' : ''}{sides.right.label}</div>
                   <div />
-                  <div className={`text-center ${sideCls(sides.bottom)}`}>↓ {sides.bottom.label}</div>
+                  <div className={`text-center ${sideCls(sides.bottom)}`}>{sides.bottom.label && '↓ '}{sides.bottom.label}</div>
                   <div />
                 </div>
               )

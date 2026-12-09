@@ -229,7 +229,75 @@ const AZUR_RESIDENCE_ODD: FloorPlan = {
 const AZUR_RESIDENCE_EVEN: FloorPlan = { ...AZUR_RESIDENCE_ODD, floorList: [4, 6, 8, 10, 12], floorLabel: '4, 6, 8, 10, 12 этажи',
   image: `${BASE}/templates/floorplans-floor/azur-residence-even.webp` }
 
+// Imperial block 5 (09.12.2026, планы от отдела продаж): 2–14 — 10 квартир, 15 — 7 с террасами, 16 — 7.
+// Нумерация как у Towers: №1 внизу слева от лестницы, дальше по часовой стрелке, последняя — справа от лестницы
+// (площади в шахматке симметричны: 1↔10, 2↔9 … / 1↔7, 2↔6, 3↔5). Стороны света по плану не подписаны.
+const IMPERIAL_B5_SIDES: Record<string, Record<PlanSide, SideInfo>> = {
+  '5': {
+    top: { label: '', blank: true },
+    right: { label: '', blank: true },
+    bottom: { label: '', blank: true },
+    left: { label: '', blank: true },
+  },
+}
+const IMPERIAL_B5_F2_14: FloorPlan = {
+  floors: [2, 14],
+  floorLabel: '2–14 этажи',
+  image: `${BASE}/templates/floorplans-floor/imperial-b5-f2-14.webp`,
+  aspect: 1536 / 1024,
+  perFloor: 10,
+  badge: { w: 6.4, h: 7.6 },
+  positions: [
+    { pos: 1, x: 32.9, y: 71.0, sides: ['bottom'] },
+    { pos: 2, x: 15.3, y: 71.0, sides: ['bottom', 'left'] },
+    { pos: 3, x: 15.3, y: 29.0, sides: ['top', 'left'] },
+    { pos: 4, x: 32.9, y: 29.0, sides: ['top'] },
+    { pos: 5, x: 45.9, y: 29.0, sides: ['top'] },
+    { pos: 6, x: 54.7, y: 29.0, sides: ['top'] },
+    { pos: 7, x: 67.4, y: 29.0, sides: ['top'] },
+    { pos: 8, x: 84.7, y: 29.0, sides: ['top', 'right'] },
+    { pos: 9, x: 84.7, y: 71.0, sides: ['bottom', 'right'] },
+    { pos: 10, x: 67.4, y: 71.0, sides: ['bottom'] },
+  ],
+  sides: IMPERIAL_B5_SIDES,
+}
+const IMPERIAL_B5_F15: FloorPlan = {
+  floors: [15, 15],
+  floorLabel: '15 этаж · с террасами',
+  image: `${BASE}/templates/floorplans-floor/imperial-b5-f15.webp`,
+  aspect: 1454 / 1082,
+  perFloor: 7,
+  badge: { w: 7.2, h: 7.6 },
+  positions: [
+    { pos: 1, x: 24.0, y: 61.7, sides: ['bottom', 'left'] },
+    { pos: 2, x: 15.3, y: 31.0, sides: ['top', 'left'] },
+    { pos: 3, x: 32.7, y: 31.0, sides: ['top'] },
+    { pos: 4, x: 50.0, y: 31.0, sides: ['top'] },
+    { pos: 5, x: 67.3, y: 31.0, sides: ['top'] },
+    { pos: 6, x: 84.7, y: 31.0, sides: ['top', 'right'] },
+    { pos: 7, x: 76.0, y: 61.7, sides: ['bottom', 'right'] },
+  ],
+  sides: IMPERIAL_B5_SIDES,
+}
+const IMPERIAL_B5_F16: FloorPlan = {
+  ...IMPERIAL_B5_F15,
+  floors: [16, 16],
+  floorLabel: '16 этаж',
+  image: `${BASE}/templates/floorplans-floor/imperial-b5-f16.webp`,
+  aspect: 1487 / 1058,
+  positions: [
+    { pos: 1, x: 23.2, y: 60.0, sides: ['bottom', 'left'] },
+    { pos: 2, x: 14.3, y: 27.9, sides: ['top', 'left'] },
+    { pos: 3, x: 32.4, y: 27.9, sides: ['top'] },
+    { pos: 4, x: 49.9, y: 27.9, sides: ['top'] },
+    { pos: 5, x: 67.6, y: 27.9, sides: ['top'] },
+    { pos: 6, x: 85.7, y: 27.9, sides: ['top', 'right'] },
+    { pos: 7, x: 76.8, y: 60.0, sides: ['bottom', 'right'] },
+  ],
+}
+
 const PLANS: Record<string, Record<string, FloorPlan | FloorPlan[]>> = {
+  imperial: { '5': [IMPERIAL_B5_F2_14, IMPERIAL_B5_F15, IMPERIAL_B5_F16] },
   towers: { '1': TOWERS_123, '2': TOWERS_123, '3': TOWERS_123 },
   'azur-prime': { '1': [AZUR_PRIME_F3, AZUR_PRIME_F4_7] },
   'azur-residence': { '1': [AZUR_RESIDENCE_F2, AZUR_RESIDENCE_ODD, AZUR_RESIDENCE_EVEN] },
