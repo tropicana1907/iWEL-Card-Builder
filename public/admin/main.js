@@ -3,7 +3,9 @@ const messages = {free:'Свободна',reserved:'Бронь',sold:'Прода
 const names = {imperial:'Империал',towers:'Towers','azur-prime':'AZUR Prime','azur-residence':'AZUR Residence'}
 let base='https://dqoywlkuuqiypcewhgrd.supabase.co', key='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxb3l3bGt1dXFpeXBjZXdoZ3JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzExNzksImV4cCI6MjExMTY0NzE3OX0.AJwXiN6EnRNDUzUzc_CfVqpgLJDP1R1tQvaAU_CEV2g', token='', current=null, pending=false, conditions=null, conditionsPending=false
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-const say = text => { $('message').textContent = text }
+const say = text => { $('message').textContent = text; clearTimeout(say.t); if(text&&!/…$/.test(text)) say.t=setTimeout(()=>{ if($('message').textContent===text) $('message').textContent='' },12000) }
+function markDirty(){ $('save').classList.toggle('dirty',pending); $('save').textContent=pending?'Сохранить изменения в шахматке (есть несохранённые)':'Сохранить изменения в шахматке'; $('saveConditions').classList.toggle('dirty',conditionsPending); $('saveConditions').textContent=conditionsPending?'Сохранить условия (есть несохранённые)':'Сохранить условия' }
+setInterval(markDirty,500)
 function show(id) { for(const name of ['config','login','dashboard']) $(name).hidden=name!==id }
 function options(el, values, all) { el.replaceChildren(); if(all){const o=new Option('Все','');el.add(o)} for(const [v,label] of values)el.add(new Option(label,v)) }
 async function request(path, init={}) {
