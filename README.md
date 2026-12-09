@@ -6,6 +6,8 @@
 
 **Встраивание на iwel.ru/card (Tilda):** готовый сниппет и инструкция — [docs/tilda-embed.html](docs/tilda-embed.html). Хостинг остаётся на GitHub Pages, обновления при пуше в `main` подхватываются на iwel.ru/card автоматически.
 
+**Кабинет администратора** (шахматка и условия продаж): https://tropicana1907.github.io/iWEL-Card-Builder/admin/ — инструкция в [docs/admin-cabinet.md](docs/admin-cabinet.md).
+
 ## Возможности
 
 - **Конструктор КП** — форма слева, живое превью карточки справа; экспорт в PNG / JPG / PDF / WhatsApp-сжатый JPG / буфер обмена
