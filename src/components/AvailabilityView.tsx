@@ -342,9 +342,9 @@ export default function AvailabilityView({ onPick }: {
                           title={touch || findAptPlan(project, a) ? undefined : `Кв. ${a.apt} · ${fmtArea(a.area)} м² · окна: ${viewText(a)}`}
                           style={compact
                             ? { left: `${onSale && p.cx !== undefined ? p.cx : p.x}%`, top: `${onSale && p.cy !== undefined ? p.cy : p.y}%` }
-                            : { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w ?? plan.badge.w}%`, height: `${plan.badge.h}%` }}
-                          className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center rounded sm:rounded-md border sm:border-2 leading-tight text-center shadow-md px-0.5
-                            ${compact ? 'px-1 py-0.5 sm:px-1.5 z-10' : 'min-w-[29px] min-h-[23px] sm:min-w-[44px] sm:min-h-[30px]'}
+                            : { left: `${p.x}%`, top: `${p.y}%` }}
+                          className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center rounded sm:rounded-md border leading-tight text-center
+                            ${compact ? 'px-1 py-0.5 sm:px-1.5 z-10 shadow-md' : 'px-1 py-0.5 sm:px-1.5 sm:py-1 shadow-sm z-10'}
                             ${PLAN_STATUS_STYLE[a.status]} ${dim ? 'opacity-40' : ''}`}
                         >
                           <div className={`${compact ? 'text-[7px] sm:text-[9px]' : 'text-[9px] sm:text-[10px]'} font-bold whitespace-nowrap leading-none sm:leading-tight`}>
