@@ -282,13 +282,13 @@ const IMPERIAL_B5_F15: FloorPlan = {
 // The top floor without terraces is one plan for Imperial block 2 (14 floor) and block 5 (16 floor) —
 // same 7-apartment layout, the image is shared (sales, 10.12.2026).
 const IMPERIAL_TOP_7_POSITIONS: PlanPosition[] = [
-  { pos: 1, x: 18.5, y: 72.0, sides: ['bottom', 'left'] },
+  { pos: 1, x: 30.6, y: 72.5, sides: ['bottom', 'left'] },
   { pos: 2, x: 12.6, y: 22.0, sides: ['top', 'left'] },
   { pos: 3, x: 31.3, y: 22.0, sides: ['top'] },
   { pos: 4, x: 50.0, y: 22.0, sides: ['top'] },
   { pos: 5, x: 68.7, y: 22.0, sides: ['top'] },
   { pos: 6, x: 87.4, y: 22.0, sides: ['top', 'right'] },
-  { pos: 7, x: 81.5, y: 72.0, sides: ['bottom', 'right'] },
+  { pos: 7, x: 69.4, y: 72.5, sides: ['bottom', 'right'] },
 ]
 const IMPERIAL_B5_F16: FloorPlan = {
   ...IMPERIAL_B5_F15,
