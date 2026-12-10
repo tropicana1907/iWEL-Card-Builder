@@ -344,14 +344,14 @@ export default function AvailabilityView({ onPick }: {
                             ? { left: `${onSale && p.cx !== undefined ? p.cx : p.x}%`, top: `${onSale && p.cy !== undefined ? p.cy : p.y}%` }
                             : { left: `${p.x}%`, top: `${p.y}%` }}
                           className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center rounded sm:rounded-md border leading-tight text-center
-                            ${compact ? 'px-1 py-0.5 sm:px-1.5 z-10 shadow-md' : 'px-1 py-0.5 sm:px-1.5 sm:py-1 shadow-sm z-10'}
+                            ${compact ? 'px-1 py-0.5 sm:px-1.5 z-10 shadow-md' : 'px-1 py-px sm:px-1.5 sm:py-0.5 shadow-sm z-10'}
                             ${PLAN_STATUS_STYLE[a.status]} ${dim ? 'opacity-40' : ''}`}
                         >
-                          <div className={`${compact ? 'text-[7px] sm:text-[9px]' : 'text-[9px] sm:text-[10px]'} font-bold whitespace-nowrap leading-none sm:leading-tight`}>
+                          <div className={`${compact ? 'text-[7px] sm:text-[9px]' : 'text-[8px] sm:text-[9px] leading-none'} font-bold whitespace-nowrap ${compact ? 'leading-none sm:leading-tight' : ''}`}>
                             <span className="hidden sm:inline">{showSea(a) ? '🌊' : ''}№</span>{a.apt}
                           </div>
                           {(!compact || onSale) && (
-                            <div className={`${compact ? 'text-[6px] sm:text-[7.5px]' : 'text-[7.5px] sm:text-[9px]'} leading-none sm:leading-tight whitespace-nowrap mt-px`}>
+                            <div className={`${compact ? 'text-[6px] sm:text-[7.5px]' : 'text-[6.5px] sm:text-[7.5px] leading-none opacity-90'} ${compact ? 'leading-none sm:leading-tight' : ''} whitespace-nowrap mt-px`}>
                               {fmtArea(a.area)}<span className="hidden sm:inline"> м²</span>
                             </div>
                           )}
