@@ -305,8 +305,69 @@ const IMPERIAL_B2_F14: FloorPlan = {
   sides: { '2': IMPERIAL_B5_SIDES['5'] },
 }
 
+// Imperial block 2 (10.12.2026): floors per the AR drawings «Планы Империал» — 2 floor (balcony over the entrance),
+// 3,5,7,9,11 and 4,6,8,10,12 (typical, 10 apartments), 13 with terraces and 14 (7 apartments, shared top-floor plan).
+// Numbering checked against the drawings: №1 bottom-left of the stairs, then clockwise.
+const IMPERIAL_B2_SIDES: Record<string, Record<PlanSide, SideInfo>> = { '2': IMPERIAL_B5_SIDES['5'] }
+const IMPERIAL_B2_TYPICAL_POSITIONS: PlanPosition[] = [
+  { pos: 1, x: 31.0, y: 65.0, sides: ['bottom'] },
+  { pos: 2, x: 17.5, y: 74.0, sides: ['bottom'] },
+  { pos: 3, x: 17.5, y: 22.0, sides: ['top', 'left'] },
+  { pos: 4, x: 26.5, y: 22.0, sides: ['top'] },
+  { pos: 5, x: 45.0, y: 22.0, sides: ['top'] },
+  { pos: 6, x: 55.0, y: 22.0, sides: ['top'] },
+  { pos: 7, x: 73.5, y: 22.0, sides: ['top'] },
+  { pos: 8, x: 82.5, y: 22.0, sides: ['top', 'right'] },
+  { pos: 9, x: 82.5, y: 74.0, sides: ['bottom'] },
+  { pos: 10, x: 69.0, y: 65.0, sides: ['bottom'] },
+]
+const IMPERIAL_B2_F2: FloorPlan = {
+  floors: [2, 2],
+  floorLabel: '2 этаж',
+  image: `${BASE}/templates/floorplans-floor/imperial-b2-f2.webp`,
+  aspect: 1397 / 868,
+  perFloor: 10,
+  badge: { w: 6.8, h: 8.7 },
+  positions: IMPERIAL_B2_TYPICAL_POSITIONS,
+  sides: IMPERIAL_B2_SIDES,
+}
+const IMPERIAL_B2_ODD: FloorPlan = {
+  ...IMPERIAL_B2_F2,
+  floors: undefined,
+  floorList: [3, 5, 7, 9, 11],
+  floorLabel: '3, 5, 7, 9, 11 этажи',
+  image: `${BASE}/templates/floorplans-floor/imperial-b2-odd.webp`,
+  aspect: 1409 / 883,
+}
+const IMPERIAL_B2_EVEN: FloorPlan = {
+  ...IMPERIAL_B2_F2,
+  floors: undefined,
+  floorList: [4, 6, 8, 10, 12],
+  floorLabel: '4, 6, 8, 10, 12 этажи',
+  image: `${BASE}/templates/floorplans-floor/imperial-b2-even.webp`,
+  aspect: 1335 / 847,
+}
+const IMPERIAL_B2_F13: FloorPlan = {
+  floors: [13, 13],
+  floorLabel: '13 этаж · с террасами',
+  image: `${BASE}/templates/floorplans-floor/imperial-b2-f13.webp`,
+  aspect: 1371 / 877,
+  perFloor: 7,
+  badge: { w: 7.7, h: 9.9 },
+  positions: [
+    { pos: 1, x: 26.5, y: 68.0, sides: ['bottom', 'left'] },
+    { pos: 2, x: 18.0, y: 22.0, sides: ['top', 'left'] },
+    { pos: 3, x: 28.0, y: 22.0, sides: ['top'] },
+    { pos: 4, x: 50.0, y: 22.0, sides: ['top'] },
+    { pos: 5, x: 72.0, y: 22.0, sides: ['top'] },
+    { pos: 6, x: 82.0, y: 22.0, sides: ['top', 'right'] },
+    { pos: 7, x: 73.5, y: 68.0, sides: ['bottom', 'right'] },
+  ],
+  sides: IMPERIAL_B2_SIDES,
+}
+
 const PLANS: Record<string, Record<string, FloorPlan | FloorPlan[]>> = {
-  imperial: { '2': [IMPERIAL_B2_F14], '5': [IMPERIAL_B5_F2_14, IMPERIAL_B5_F15, IMPERIAL_B5_F16] },
+  imperial: { '2': [IMPERIAL_B2_F2, IMPERIAL_B2_ODD, IMPERIAL_B2_EVEN, IMPERIAL_B2_F13, IMPERIAL_B2_F14], '5': [IMPERIAL_B5_F2_14, IMPERIAL_B5_F15, IMPERIAL_B5_F16] },
   towers: { '1': TOWERS_123, '2': TOWERS_123, '3': TOWERS_123 },
   'azur-prime': { '1': [AZUR_PRIME_F3, AZUR_PRIME_F4_7] },
   'azur-residence': { '1': [AZUR_RESIDENCE_F2, AZUR_RESIDENCE_ODD, AZUR_RESIDENCE_EVEN] },
