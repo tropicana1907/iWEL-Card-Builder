@@ -207,7 +207,7 @@ export default function AvailabilityView({ onPick }: {
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
           <h1 className="font-display text-2xl text-imperial-navy tracking-wide">Наличие квартир</h1>
           <div className="text-xs text-gray-500">
-            Данные на {fmtDate(SNAPSHOT.updatedAt)}{proj ? ` · ${proj.source}` : ''}
+            Данные на {fmtDate(SNAPSHOT.updatedAt)}
           </div>
         </div>
 
